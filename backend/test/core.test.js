@@ -38,6 +38,33 @@ describe('config', () => {
     expect(() => normalise({}, {})).toThrow('DEVICE_TOKEN is not set');
   });
 
+  it('skips a calendar whose env variable is not set, with a warning, instead of stopping', () => {
+    const raw = {
+      ...base,
+      everyone: { calendars: ['env:CAL_FAMILY', 'https://plain.example/a.ics'] },
+      people: [{ id: 'alex', color: '#123456', calendars: ['env:CAL_ALEX', 'env:CAL_SET'] }]
+    };
+    const c = normalise(raw, { CAL_SET: 'https://set.example/b.ics', CAL_ALEX: '' });
+    expect(c.everyone.calendars).toEqual(['https://plain.example/a.ics']);
+    expect(c.people[0].calendars).toEqual(['https://set.example/b.ics']);
+    expect(c.warnings).toEqual([
+      'everyone: calendar env:CAL_FAMILY skipped (environment variable CAL_FAMILY is not set; add it to secrets.env)',
+      'people[0]: calendar env:CAL_ALEX skipped (environment variable CAL_ALEX is not set; add it to secrets.env)'
+    ]);
+    expect(normalise(base, {}).warnings).toEqual([]);
+    expect(normalise({ ...base, everyone: { calendars: [] } }, {}).everyone.calendars).toEqual([]);
+    expect(() => normalise({ ...base, everyone: { calendars: 'env:X' } }, {})).toThrow('everyone: calendars must be a list');
+    expect(() => normalise({ ...base, people: [{ id: 'a', color: '#123456', calendars: { a: 1 } }] }, {})).toThrow('people[0]: calendars must be a list');
+    // the device token stays required
+    expect(() => normalise({ everyone: { calendars: ['env:CAL_FAMILY'] } }, {})).toThrow('DEVICE_TOKEN is not set');
+  });
+
+  it('starts from an unedited copy of config.example.yaml with only DEVICE_TOKEN set', () => {
+    const c = loadConfig(join(import.meta.dirname, '../../config.example.yaml'), { DEVICE_TOKEN: TOKEN });
+    expect(c.everyone.calendars).toEqual([]);
+    expect(c.warnings.some((w) => w.includes('CAL_FAMILY'))).toBe(true);
+  });
+
   it('resolveSecret passes plain values and non-strings through', () => {
     expect(resolveSecret('https://x')).toBe('https://x');
     expect(resolveSecret(5)).toBe(5);

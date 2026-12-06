@@ -20,6 +20,7 @@ export function startFromEnv(env = process.env) {
   const config = mock
     ? { ...mockConfig, pollSeconds: Number(env.MOCK_POLL_SECONDS ?? mockConfig.pollSeconds), labReturnSeconds: Number(env.MOCK_LAB_RETURN_SECONDS ?? mockConfig.labReturnSeconds) }
     : loadConfig(env.CONFIG ?? '/config/config.yaml', env);
+  for (const w of config.warnings ?? []) console.warn(`config: ${w}`);
   const dataDir = env.DATA_DIR ?? '/data';
   try {
     mkdirSync(join(dataDir, 'hosts'), { recursive: true });

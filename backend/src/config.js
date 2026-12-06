@@ -25,6 +25,23 @@ export function resolveSecret(value, env = process.env) {
   return v;
 }
 
+/**
+ * Calendar addresses: an "env:NAME" whose variable is not set is left out with a warning, so a
+ * fresh copy of config.example.yaml starts before any calendar address is added.
+ */
+function calendarList(list, env, where, warnings) {
+  if (!Array.isArray(list ?? [])) fail(`${where}: calendars must be a list`);
+  const out = [];
+  for (const c of list ?? []) {
+    if (typeof c === 'string' && c.startsWith('env:') && !env[c.slice(4)]) {
+      warnings.push(`${where}: calendar ${c} skipped (environment variable ${c.slice(4)} is not set; add it to secrets.env)`);
+      continue;
+    }
+    out.push(resolveSecret(c, env));
+  }
+  return out;
+}
+
 function color(value, where) {
   if (!HEX.test(value ?? '')) fail(`${where}: colour must look like #3A5BC7`);
   return value.toUpperCase();
@@ -56,6 +73,7 @@ export function envZone(tz) {
 export function normalise(raw, env = process.env) {
   if (!raw || typeof raw !== 'object') fail('file is empty');
   const night = raw.night ?? {};
+  const warnings = [];
   const cfg = {
     timezone: raw.timezone ?? envZone(env.TZ),
     location: raw.location ?? null,
@@ -72,14 +90,15 @@ export function normalise(raw, env = process.env) {
     everyone: {
       name: raw.everyone?.name ?? 'Everyone',
       color: color(raw.everyone?.color ?? '#5E5A53', 'everyone'),
-      calendars: (raw.everyone?.calendars ?? []).map((c) => resolveSecret(c, env)),
+      calendars: calendarList(raw.everyone?.calendars, env, 'everyone', warnings),
       showNotes: raw.everyone?.notes !== false
     },
     people: [],
     notes: [],
     hosts: [],
     services: [],
-    groups: []
+    groups: [],
+    warnings
   };
 
   if (!(cfg.pollSeconds >= 5)) fail('pollSeconds must be at least 5');
@@ -98,7 +117,7 @@ export function normalise(raw, env = process.env) {
       name: String(p.name ?? p.id),
       initial: String(p.initial ?? String(p.name ?? p.id).charAt(0)).toUpperCase(),
       color: color(p.color, `people[${i}]`),
-      calendars: (p.calendars ?? []).map((c) => resolveSecret(c, env)),
+      calendars: calendarList(p.calendars, env, `people[${i}]`, warnings),
       showNotes: p.notes !== false // `notes: false` keeps this person's event notes off the wall
     });
   }

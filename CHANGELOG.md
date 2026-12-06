@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.7.0 — first public release (unreleased)
+## 0.7.2
+- Server: a calendar written as `env:NAME` whose variable is not set in `secrets.env` is now
+  skipped with a warning in the log, instead of stopping the server. An unedited copy of
+  `config.example.yaml` now starts (it crash-looped on "CAL_FAMILY is not set"). A missing
+  `DEVICE_TOKEN` still stops it.
+
+## 0.7.1 — first public release (6 Dec 2026)
 - Licence: PolyForm Noncommercial 1.0.0 (LICENSE.md).
 - Public: code, server image (`ghcr.io/sinful1992/wall`) and signed app on GitHub Releases.
 - App: new package name `io.github.sinful1992.wall`. A tablet on an earlier private build installs
