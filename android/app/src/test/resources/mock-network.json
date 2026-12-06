@@ -1,0 +1,104 @@
+{
+  "checkedAt": "2026-12-05T10:14:50.000Z",
+  "verdict": {
+    "ok": true,
+    "text": "Names resolve normally"
+  },
+  "path": [
+    {
+      "id": "home",
+      "name": "Home devices",
+      "ok": true,
+      "ms": null,
+      "detail": null
+    },
+    {
+      "id": "pihole",
+      "name": "Pi-hole",
+      "ok": true,
+      "ms": 9,
+      "detail": null
+    },
+    {
+      "id": "proxy",
+      "name": "DNS proxy",
+      "ok": true,
+      "ms": 21,
+      "detail": null
+    },
+    {
+      "id": "upstream",
+      "name": "Cloudflare",
+      "ok": true,
+      "ms": null,
+      "detail": null
+    }
+  ],
+  "pihole": {
+    "queries": 48213,
+    "blocked": 10512,
+    "percent": 21.8,
+    "clients": 9,
+    "blocking": true,
+    "topBlocked": "ads.example-tracker.com"
+  },
+  "vpn": {
+    "up": true,
+    "handshakeAgeS": 74,
+    "rx": 1454824804,
+    "tx": 779649544
+  },
+  "devices": [
+    {
+      "name": "home-server",
+      "os": "linux",
+      "online": true,
+      "self": true,
+      "lastSeen": null
+    },
+    {
+      "name": "laptop",
+      "os": "windows",
+      "online": true,
+      "self": false,
+      "lastSeen": null
+    },
+    {
+      "name": "mum-phone",
+      "os": "android",
+      "online": true,
+      "self": false,
+      "lastSeen": null
+    },
+    {
+      "name": "nas",
+      "os": "linux",
+      "online": true,
+      "self": false,
+      "lastSeen": null
+    },
+    {
+      "name": "tablet-quillon",
+      "os": "android",
+      "online": false,
+      "self": false,
+      "lastSeen": "2026-12-05T07:15:00.000Z"
+    }
+  ],
+  "containers": {
+    "checkedAt": "2026-12-05T10:14:00.000Z",
+    "checked": 34,
+    "unreadable": 0,
+    "blind": null,
+    "stuck": [
+      "jellyseerr",
+      "radarr"
+    ],
+    "restartable": [
+      "jellyseerr",
+      "radarr"
+    ],
+    "restarting": []
+  },
+  "stale": []
+}

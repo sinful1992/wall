@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The wall server usually speaks plain HTTP on a home network, at whatever address its owner types
+  into Setup. A network security config can only list exact hosts, not IP ranges, so cleartext is
+  allowed in general; HTTPS servers keep working as before.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

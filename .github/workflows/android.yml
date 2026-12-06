@@ -1,0 +1,97 @@
+name: Android app
+
+# The tablet app (android/): JVM unit + Compose UI tests (Robolectric), 1280x800 screen pictures,
+# and a release APK signed with the one stable key from the repository secrets. Nothing is built
+# on the home server or the tablet. CI (ci.yml) calls this on every push and PR, and bakes the APK
+# + app.json into the server image on main, so a release reaches the tablet with one deploy.
+# versionCode = 2000 + commits on this branch: it only goes up, as Android requires for updates.
+# (2000: the first public build must sit above 1058, the last build of the private predecessor repo.)
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the commit count is the versionCode
+      - name: Version
+        working-directory: .
+        run: |
+          code=$((2000 + $(git rev-list --count HEAD)))
+          echo "WD_VERSION_CODE=$code" >> $GITHUB_ENV
+          echo "WD_VERSION_NAME=0.7.$(git rev-list --count HEAD)" >> $GITHUB_ENV
+          echo "App versionCode $code" | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Unit and UI tests, screen pictures
+        run: gradle --no-daemon testDebugUnitTest -Proborazzi.test.record=true
+      - name: Test counts
+        if: always()
+        run: |
+          node -e '
+            const fs=require("fs"),p="app/build/test-results/testDebugUnitTest";
+            let t=0,f=0,s=0; for (const x of fs.existsSync(p)?fs.readdirSync(p):[]) if (x.endsWith(".xml")) {
+              const m=fs.readFileSync(p+"/"+x,"utf8").match(/tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)"/);
+              if (m) { t+=+m[1]; s+=+m[2]; f+=+m[3]+ +m[4]; } }
+            console.log(`tests ${t}, failed ${f}, skipped ${s}`);' | tee -a $GITHUB_STEP_SUMMARY
+      - name: Release APK
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # Play Console developer-verification snippet; empty = no adi-registration.properties in the APK
+          WD_ADI_TOKEN: ${{ secrets.ADI_REGISTRATION }}
+        run: |
+          gradle --no-daemon assembleRelease
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          if $bt/apksigner verify --print-certs "$apk" > signer.txt 2>&1; then
+            echo "Signed: $(grep -m1 'SHA-256' signer.txt)" | tee -a $GITHUB_STEP_SUMMARY
+            # the APK must say the version CI gave it, or the server would advertise the wrong one
+            badging=$($bt/aapt2 dump badging "$apk" | head -1)
+            echo "$badging"
+            echo "$badging" | grep -q "versionCode='$WD_VERSION_CODE'" || { echo "APK versionCode is not $WD_VERSION_CODE"; exit 1; }
+            echo "$badging" | grep -q "versionName='$WD_VERSION_NAME'" || { echo "APK versionName is not $WD_VERSION_NAME"; exit 1; }
+            echo "$badging" | grep -q "package: name='${WD_APP_ID:-io.github.sinful1992.wall}'" || { echo "APK package is not ${WD_APP_ID:-io.github.sinful1992.wall}"; exit 1; }
+            # the Play Console ownership snippet is in the APK exactly when the secret is set
+            if [ -n "$WD_ADI_TOKEN" ]; then
+              unzip -l "$apk" | grep -q 'assets/adi-registration.properties' || { echo "ADI_REGISTRATION set but the APK has no adi-registration.properties"; exit 1; }
+              echo "APK carries the developer-verification snippet" | tee -a $GITHUB_STEP_SUMMARY
+            elif unzip -l "$apk" | grep -q 'assets/adi-registration.properties'; then
+              echo "adi-registration.properties in the APK without ADI_REGISTRATION"; exit 1
+            fi
+            mkdir -p ../out && cp "$apk" ../out/app.apk
+            node ../scripts/release-meta.mjs write ../out/app.apk "$WD_VERSION_CODE" "$WD_VERSION_NAME" ../out/app.json
+          else
+            echo "APK is NOT signed (signing secrets missing): not uploaded" | tee -a $GITHUB_STEP_SUMMARY
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wall-dashboard-apk
+          path: |
+            out/app.apk
+            out/app.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-tests-and-screens
+          path: |
+            android/app/build/outputs/roborazzi/
+            android/app/build/reports/tests/
+          retention-days: 14

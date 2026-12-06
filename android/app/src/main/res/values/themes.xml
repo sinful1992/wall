@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Wall" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/wall_bg</item>
+        <item name="android:statusBarColor">@color/wall_bg</item>
+        <item name="android:navigationBarColor">@color/wall_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="wall_bg">#F4F2EE</color>
+    <color name="wall_ink">#1C1B19</color>
+</resources>

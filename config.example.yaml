@@ -1,0 +1,88 @@
+# Wall dashboard config. Copy to <WD_DIR>/config.yaml (default ./wall-data/config.yaml) and edit.
+# Secrets (calendar addresses, device token) go in secrets.env and are referenced as "env:NAME".
+
+# timezone: Europe/London   # tz database name; leave out to use the TZ from .env (default UTC)
+location:            # weather (Open-Meteo, no key). Leave out to hide the weather.
+  latitude: 51.51
+  longitude: -0.13
+
+pollSeconds: 30        # how often the tablet refreshes and services are checked
+labReturnSeconds: 120  # lab screen goes back to the calendar after this long untouched
+
+night:
+  start: "22:30"       # night screen between these times (may cross midnight)
+  end: "06:30"
+  idleMinutes: 0       # also go dark after this many untouched minutes (0 = off)
+
+deviceToken: env:DEVICE_TOKEN   # the tablet sends this to restart services / change colours
+
+# Networks allowed to open the dashboard (default: private LAN ranges + Tailscale + localhost)
+# allowNetworks: ["192.168.1.0/24", "100.64.0.0/10", "127.0.0.0/8"]
+# Names the tablet may use for the server besides its IP address and localhost
+# (anything else is refused, which blocks DNS-rebinding pages from reading the calendar):
+# allowHosts: ["home-server", "home-server.your-tailnet.ts.net"]
+
+# Calendars. Everyone's shared calendar uses the "everyone" colour; each person can add their own.
+everyone:
+  name: Family
+  color: "#5E5A53"
+  calendars: [env:CAL_FAMILY]
+people:
+  - id: alex
+    name: Alex
+    color: "#3A5BC7"
+    calendars: [env:CAL_ALEX]
+    # notes: false   # keep this calendar's event notes (descriptions) off the wall
+# - id: partner
+#   name: Partner
+#   color: "#C0641A"
+#   calendars: [env:CAL_PARTNER]
+# Colours can also be changed on the tablet: tap a name at the bottom of the calendar.
+
+# Notes shown on the Today card on matching days.
+notes:
+  - weekday: thu
+    label: "Bins tonight:"
+    text: recycling (blue)
+    everyWeeks: 2          # fortnightly, counted from anchor
+    anchor: "2026-12-03"
+
+# Hosts shown under "Hosts". source: local = this server; file = stats written by scripts/host-stats.sh
+hosts:
+  - id: home-server
+    name: home-server
+    kind: Ubuntu
+    color: "#3A5BC7"
+    source: local
+  - id: nas
+    name: nas
+    kind: QNAP
+    color: "#13867A"
+    source: file
+    disk: /share/CACHEDEV1_DATA   # shows Disk instead of RAM
+
+# Network page (third page). Leave out to hide it. The DNS path is probed from this server
+# (host network) in this order; Pi-hole, VPN and Tailscale data come from scripts/net-stats.sh.
+# network:
+#   dns:
+#     - { id: pihole, name: Pi-hole, server: "192.168.0.10:53" }
+#     - { id: proxy, name: DNS proxy, server: "127.0.0.1:5053" }
+#   upstreamName: Cloudflare      # the last station: what the proxy asks
+#   neverRestart: []              # also never restarted by "Restart affected" (Vaultwarden,
+#                                 # CrowdSec, WireGuard and services without restart: true never are)
+
+# Group order on the lab screen (groups not listed follow in the order services appear).
+groups: [Media, Downloads, Network, Files, Apps]
+
+# Services. check.url is fetched from the server (host network: localhost works).
+# restart: true allows the tablet to restart that container. Keep DNS, VPN, security and
+# password services off the list: restarting them from a wall tablet can cut the house off.
+services:
+  - { id: jellyfin, name: Jellyfin, group: Media, host: home-server, container: jellyfin, restart: true, check: { url: "http://localhost:8096/health" } }
+  - { id: pihole, name: Pi-hole, group: Network, host: home-server, container: pihole, check: { url: "http://192.168.0.10/admin/" } }
+
+# Jellyfin "Now playing" / recently added (optional). Leave out to hide it.
+# The API key: Jellyfin Dashboard → API Keys → +, then JELLYFIN_API_KEY=… in secrets.env.
+# jellyfin:
+#   url: "http://localhost:8096"
+#   apiKey: env:JELLYFIN_API_KEY

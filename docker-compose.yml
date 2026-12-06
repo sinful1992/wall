@@ -1,0 +1,32 @@
+# Wall dashboard server. Settings come from .env next to this file (copy .env.example);
+# everything has a default, so `docker compose up -d` works with only a wall-data/ folder:
+#   ${WD_DIR}/config.yaml   copy of config.example.yaml, edited
+#   ${WD_DIR}/secrets.env   DEVICE_TOKEN and CAL_* calendar addresses (chmod 600)
+#   ${WD_DIR}/data/         colours, activity, the stats files the optional scripts write
+services:
+  wall-dashboard:
+    image: ${WD_IMAGE:-ghcr.io/sinful1992/wall}:${WD_TAG:-latest}
+    container_name: wall-dashboard
+    restart: unless-stopped
+    # host network: health checks reach services on localhost, and the LAN guard sees real client addresses
+    network_mode: host
+    environment:
+      TZ: ${TZ:-UTC}
+      PORT: ${WD_PORT:-8226}
+    env_file:
+      - ${WD_DIR:-./wall-data}/secrets.env
+    group_add:
+      # the host's docker group (getent group docker | cut -d: -f3): lets the dashboard restart
+      # containers marked restart: true. Remove this and the docker.sock line to turn restarts off.
+      - "${DOCKER_GID:-999}"
+    volumes:
+      - ${WD_DIR:-./wall-data}/config.yaml:/config/config.yaml:ro
+      - ${WD_DIR:-./wall-data}/data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

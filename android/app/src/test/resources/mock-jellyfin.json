@@ -1,0 +1,217 @@
+{
+ "up": true,
+ "checkedAt": "2026-12-05T16:39:24.202Z",
+ "server": {
+  "name": "mock-jellyfin",
+  "version": "10.11.0",
+  "restartPending": false
+ },
+ "streams": [
+  {
+   "id": "cdb419e554b9",
+   "user": "Ella",
+   "device": "Bedroom TV",
+   "client": "Jellyfin Android TV",
+   "type": "Episode",
+   "kind": "video",
+   "title": "Harbour Lights",
+   "subtitle": "S2\u00b7E4 \u00b7 The Lighthouse",
+   "poster": "b0000000000000000000000000000002",
+   "year": null,
+   "positionS": 874,
+   "runtimeS": 2580,
+   "paused": false,
+   "method": "transcode",
+   "reasons": [
+    "HDR not supported",
+    "subtitles burned in"
+   ],
+   "transcode": {
+    "videoDirect": false,
+    "audioDirect": false,
+    "to": "H.264 + AAC",
+    "hw": "qsv",
+    "fps": 94,
+    "mbps": 12.4
+   },
+   "video": "4K \u00b7 HDR10 \u00b7 HEVC",
+   "audio": "DD+ 5.1",
+   "subtitles": "English - PGSSUB",
+   "mbps": 24,
+   "lastActivity": "2026-12-05T16:39:15.251Z"
+  },
+  {
+   "id": "d7f4994f1d5a",
+   "user": "Mum",
+   "device": "Kitchen speaker",
+   "client": "Finamp",
+   "type": "Audio",
+   "kind": "audio",
+   "title": "Fly Me to the Moon",
+   "subtitle": "Frank Sinatra \u00b7 It Might as Well Be Swing",
+   "poster": "b0000000000000000000000000000006",
+   "year": null,
+   "positionS": 95,
+   "runtimeS": 148,
+   "paused": false,
+   "method": "direct",
+   "reasons": [],
+   "transcode": null,
+   "video": null,
+   "audio": "FLAC Stereo",
+   "subtitles": null,
+   "mbps": null,
+   "lastActivity": "2026-12-05T16:39:21.251Z"
+  },
+  {
+   "id": "274ce94d0753",
+   "user": "Dad",
+   "device": "Living Room TV",
+   "client": "Jellyfin Android TV",
+   "type": "Movie",
+   "kind": "video",
+   "title": "The Long Voyage",
+   "subtitle": "2024",
+   "poster": "b0000000000000000000000000000001",
+   "year": 2024,
+   "positionS": 3984,
+   "runtimeS": 8040,
+   "paused": false,
+   "method": "direct",
+   "reasons": [],
+   "transcode": null,
+   "video": "4K \u00b7 Dolby Vision \u00b7 HEVC",
+   "audio": "TrueHD 7.1",
+   "subtitles": null,
+   "mbps": 61.8,
+   "lastActivity": "2026-12-05T16:39:19.251Z"
+  },
+  {
+   "id": "70bbcff72cbb",
+   "user": "Sam",
+   "device": "Kitchen tablet",
+   "client": "Jellyfin Web",
+   "type": "Episode",
+   "kind": "video",
+   "title": "Little Bears",
+   "subtitle": "S1\u00b7E7 \u00b7 Pancakes",
+   "poster": "b0000000000000000000000000000004",
+   "year": null,
+   "positionS": 300,
+   "runtimeS": 420,
+   "paused": true,
+   "method": "direct",
+   "reasons": [],
+   "transcode": null,
+   "video": "1080p \u00b7 H.264",
+   "audio": "AAC Stereo",
+   "subtitles": null,
+   "mbps": 6,
+   "lastActivity": "2026-12-05T16:38:24.251Z"
+  }
+ ],
+ "more": 0,
+ "playing": 3,
+ "transcoding": 1,
+ "idle": [
+  {
+   "device": "Mum's phone",
+   "user": "Mum",
+   "client": "Jellyfin Mobile"
+  }
+ ],
+ "counts": {
+  "movies": 178,
+  "series": 41,
+  "episodes": 4336,
+  "albums": 233,
+  "songs": 2721
+ },
+ "recent": [
+  {
+   "id": "b0000000000000000000000000000008",
+   "type": "Movie",
+   "kind": "video",
+   "title": "Northern Skies",
+   "subtitle": "2025",
+   "poster": "b0000000000000000000000000000008",
+   "addedAt": "2026-12-05T10:39:24.218Z"
+  },
+  {
+   "id": "b0000000000000000000000000000002",
+   "type": "Series",
+   "kind": "video",
+   "title": "Harbour Lights",
+   "subtitle": "3 new",
+   "poster": "b0000000000000000000000000000002",
+   "addedAt": null
+  },
+  {
+   "id": "b0000000000000000000000000000009",
+   "type": "MusicAlbum",
+   "kind": "audio",
+   "title": "Winter Songs",
+   "subtitle": "The Choir",
+   "poster": "b0000000000000000000000000000009",
+   "addedAt": "2026-12-03T14:39:24.218Z"
+  }
+ ],
+ "today": {
+  "videos": 3,
+  "songs": 1,
+  "week": {
+   "videos": 4,
+   "songs": 1
+  },
+  "devices": [
+   {
+    "device": "Bedroom TV",
+    "plays": 2
+   },
+   {
+    "device": "Living Room TV",
+    "plays": 1
+   },
+   {
+    "device": "Kitchen speaker",
+    "plays": 1
+   }
+  ],
+  "recent": [
+   {
+    "at": "2026-12-05T16:19:24.219Z",
+    "user": "Dad",
+    "title": "The Long Voyage",
+    "device": "Living Room TV",
+    "kind": "video"
+   },
+   {
+    "at": "2026-12-05T15:44:24.219Z",
+    "user": "Ella",
+    "title": "Harbour Lights - The Lighthouse",
+    "device": "Bedroom TV",
+    "kind": "video"
+   },
+   {
+    "at": "2026-12-05T15:04:24.219Z",
+    "user": "Ella",
+    "title": "Harbour Lights - Low Tide",
+    "device": "Bedroom TV",
+    "kind": "video"
+   },
+   {
+    "at": "2026-12-05T14:19:24.219Z",
+    "user": "Dad",
+    "title": "Frank Sinatra - Fly Me to the Moon",
+    "device": "Kitchen speaker",
+    "kind": "audio"
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "name": "Scan Media Library",
+   "percent": 42
+  }
+ ]
+}

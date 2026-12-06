@@ -1,0 +1,29 @@
+:root {
+  --bg: #f4f2ee;
+  --card: #ffffff;
+  --ink: #1c1b19;
+  --ink-2: #5e5a53;
+  --muted: #b5afa4;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --display: 'Space Grotesk', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overscroll-behavior: none;
+}
+#app { height: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+h1, h2, h3 { margin: 0; }
+:focus-visible { outline: 3px solid #3a5bc7; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

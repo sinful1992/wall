@@ -1,0 +1,174 @@
+name: CI
+
+# Every push and PR: unit tests with coverage, frontend build, browser e2e on the mock server, and
+# the Android app (android.yml). Pushes to main and v* tags then build the image with the signed APK
+# baked in and push it to GHCR, so nothing is built on the home server (it only pulls) and one
+# deploy updates both the server and the app the tablet installs.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: No house details in the tree
+        env:
+          SCRUB_PATTERNS: ${{ secrets.SCRUB_PATTERNS }}
+        run: sh scripts/scrub-check.sh
+      - name: Backend tests
+        working-directory: backend
+        env:
+          TZ: Europe/London
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary
+      - name: Frontend unit tests
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run --coverage --coverage.reporter=text --coverage.reporter=json-summary
+      - name: Frontend build
+        working-directory: frontend
+        run: npx vite build
+      - name: Browser e2e (mock server, 1280x800 tablet)
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Coverage summary
+        if: always()
+        run: |
+          for p in backend frontend; do
+            [ -f $p/coverage/coverage-summary.json ] && node -e "const t=require('./$p/coverage/coverage-summary.json').total; console.log('$p lines', t.lines.pct+'%', 'branches', t.branches.pct+'%')" | tee -a $GITHUB_STEP_SUMMARY
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screens
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          retention-days: 14
+
+  app:
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  publish:
+    needs: [test, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the GitHub Release with the APK
+      packages: write
+    concurrency:
+      group: publish-image
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Signed app from this commit
+        uses: actions/download-artifact@v4
+        with:
+          name: wall-dashboard-apk
+          path: apk
+      - name: App versionCode must go up
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test -s apk/app.apk && test -s apk/app.json || { echo "no signed APK: refusing to publish an image without the app"; exit 1; }
+          name=$(node -p "require('./apk/app.json').versionName")
+          # a re-run of this same commit (the image push failed after its Release was made): the
+          # Release already holds this version, so only the image is pushed again
+          if gh release view "v$name" -R "$GITHUB_REPOSITORY" --json targetCommitish -q .targetCommitish > tgt.txt 2>/dev/null; then
+            [ "$(cat tgt.txt)" = "$GITHUB_SHA" ] || { echo "release v$name already exists for another commit"; exit 1; }
+            echo "re-run of $GITHUB_SHA: release v$name exists, guard and release skipped"
+            echo "WD_RERUN=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # fail closed: every read below must work. Last versions published: the newest Release's
+          # app.json and the :latest image's. Only with NO release at all may the image be missing
+          # (the very first publish of this repo; floor 1058 below).
+          gh release list -R "$GITHUB_REPOSITORY" -L 1 --json tagName -q '.[0].tagName // ""' > rel.txt
+          rel=$(cat rel.txt)
+          img=ghcr.io/${{ github.repository }}:latest
+          if docker pull -q "$img" > pull.txt 2>&1; then
+            docker run --rm --entrypoint sh "$img" -c 'if [ -e /app/apk/app.json ]; then cat /app/apk/app.json; else echo NO-APP-JSON; fi' > prev.json
+          elif [ -z "$rel" ]; then
+            cat pull.txt
+            echo "first publish of this repo: no release and no image yet"
+            echo NO-APP-JSON > prev.json
+          else
+            cat pull.txt
+            echo "cannot read the last image although release $rel exists: not publishing"
+            exit 1
+          fi
+          if [ "$(cat prev.json)" = NO-APP-JSON ]; then prev=none; else prev=prev.json; fi
+          echo "last image: $( [ $prev = none ] && echo none || cat prev.json )"
+          # 1058 = the last app of the private predecessor repo: tablets already on it must accept this one
+          node scripts/release-meta.mjs check "$prev" apk/app.json 1058
+          if [ -n "$rel" ]; then
+            gh release download "$rel" -R "$GITHUB_REPOSITORY" -p app.json -O rel-app.json
+            echo "last release $rel: $(cat rel-app.json)"
+            node scripts/release-meta.mjs check rel-app.json apk/app.json 1058
+          fi
+      - name: GitHub Release with the signed app
+        if: env.WD_RERUN != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          name=$(node -p "require('./apk/app.json').versionName")
+          code=$(node -p "require('./apk/app.json').versionCode")
+          cp apk/app.apk "wall-$name.apk"
+          cp apk/app.json app.json
+          sha256sum "wall-$name.apk" app.json > SHA256SUMS
+          {
+            echo "App $name (versionCode $code), server image ghcr.io/$GITHUB_REPOSITORY:sha-$(git rev-parse --short=7 HEAD)"
+            echo
+            echo "Check the signing certificate against the SHA-256 in the README (Verify the app)."
+          } > notes.md
+          # made before the image: a failed image push can be re-run (see the guard), a missing Release cannot
+          gh release create "v$name" --target "$GITHUB_SHA" --title "Wall $name" --notes-file notes.md \
+            "wall-$name.apk" app.json SHA256SUMS
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,format=short,prefix=sha-
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
